@@ -104,7 +104,7 @@ export const getPublicInventoryByUser = async (req: Request, res: Response) => {
     if (isNaN(userId)) {
       return res.status(400).json({ message: "ID de usuário inválido." });
     }
-    const books = await inventoryService.getBooksByUserId(userId);
+    const books = await inventoryService.getBooksByUserId(userId, true);
     return res.status(200).json(books);
   } catch (error: any) {
     // --- CORREÇÃO: Adicionado console.error ---

@@ -14,3 +14,9 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+.summary-card-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}

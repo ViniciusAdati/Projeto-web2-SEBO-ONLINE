@@ -78,3 +78,47 @@ export const getAllCommunityUsers = async () => {
   }
 };
 // --- FIM DA FUNÇÃO MODIFICADA ---
+
+// --- Perfil do usuário logado ---
+
+export const getMyProfile = async (userId: number) => {
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    "SELECT id, nome, email, cidade, estado, data_cadastro FROM usuarios WHERE id = ?",
+    [userId]
+  );
+  if (rows.length === 0) {
+    throw new Error("Usuário não encontrado.");
+  }
+  return rows[0];
+};
+
+export const updateMyProfile = async (
+  userId: number,
+  data: { nome: string; cidade?: string | null; estado?: string | null }
+) => {
+  await pool.execute(
+    "UPDATE usuarios SET nome = ?, cidade = ?, estado = ? WHERE id = ?",
+    [data.nome, data.cidade || null, data.estado || null, userId]
+  );
+  return getMyProfile(userId);
+};
+
+// Números do painel inicial: tudo calculado a partir do banco.
+export const getMyStats = async (userId: number) => {
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    `SELECT
+      (SELECT COUNT(*) FROM inventario WHERE usuario_id = ?) AS minhaEstante,
+      (SELECT COUNT(*) FROM lista_desejos WHERE usuario_id = ?) AS listaDesejos,
+      (SELECT COUNT(*) FROM negociacao_participantes WHERE usuario_id = ?) AS conversas,
+      (SELECT COUNT(*) FROM inventario
+         WHERE usuario_id <> ? AND disponivel_para_troca = 1) AS disponiveis`,
+    [userId, userId, userId, userId]
+  );
+  const r = rows[0];
+  return {
+    minhaEstante: Number(r.minhaEstante),
+    listaDesejos: Number(r.listaDesejos),
+    conversas: Number(r.conversas),
+    disponiveis: Number(r.disponiveis),
+  };
+};

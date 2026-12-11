@@ -8,6 +8,16 @@ nav {
 }
 
 body {
-  font-family: Arial, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   background-color: #f4f4f4;
+}
+
+.form-group textarea {
+  resize: vertical;
+  font-family: inherit;
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }

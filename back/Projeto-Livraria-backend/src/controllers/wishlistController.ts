@@ -47,3 +47,15 @@ export const getWishlist = async (req: CustomRequest, res: Response) => {
       .json({ message: error.message || "Erro ao buscar lista de desejos." });
   }
 };
+
+export const getWishlistItems = async (req: CustomRequest, res: Response) => {
+  try {
+    const items = await wishlistService.getWishlistItems(req.user!.id);
+    return res.status(200).json(items);
+  } catch (error: any) {
+    console.error("[wishlistController:getWishlistItems] Erro:", error);
+    return res
+      .status(500)
+      .json({ message: "Erro ao buscar a lista de desejos." });
+  }
+};

@@ -8,26 +8,37 @@ export interface IUserPublic {
   estado: string | null;
 }
 
-export const fetchPublicUsers = async (): Promise<IUserPublic[]> => {
-  try {
-    const response = await api.get<IUserPublic[]>("/users/list");
-    return response.data;
-  } catch (error: any) {
-    console.error("Falha ao buscar usuários:", error);
-    throw new Error(
-      error.response?.data?.message || "Falha ao buscar usuários."
-    );
-  }
-};
+export interface IMyProfile extends IUserPublic {
+  email: string;
+}
+
+export interface IMyStats {
+  minhaEstante: number;
+  listaDesejos: number;
+  conversas: number;
+  disponiveis: number;
+}
 
 export const getUserById = async (userId: string): Promise<IUserPublic> => {
-  try {
-    const response = await api.get<IUserPublic>(`/users/${userId}`);
-    return response.data;
-  } catch (error: any) {
-    console.error("Falha ao buscar usuário:", error);
-    throw new Error(
-      error.response?.data?.message || "Falha ao buscar usuário."
-    );
-  }
+  const response = await api.get<IUserPublic>(`/users/${userId}`);
+  return response.data;
+};
+
+export const getMyProfile = async (): Promise<IMyProfile> => {
+  const response = await api.get<IMyProfile>("/users/me");
+  return response.data;
+};
+
+export const updateMyProfile = async (data: {
+  nome: string;
+  cidade: string;
+  estado: string;
+}): Promise<IMyProfile> => {
+  const response = await api.put<IMyProfile>("/users/me", data);
+  return response.data;
+};
+
+export const getMyStats = async (): Promise<IMyStats> => {
+  const response = await api.get<IMyStats>("/users/me/stats");
+  return response.data;
 };

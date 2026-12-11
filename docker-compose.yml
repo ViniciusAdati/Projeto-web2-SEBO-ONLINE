@@ -30,6 +30,7 @@ services:
       DB_PASSWORD: seu-password-super-secreto # <-- USE A MESMA SENHA DE CIMA
       DB_NAME: db_troca_livros
       DB_PORT: 3306
+      JWT_SECRET: troque-esta-chave-em-producao # <-- chave que assina os tokens de login
     depends_on:
       - db
 

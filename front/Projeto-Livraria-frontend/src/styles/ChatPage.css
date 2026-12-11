@@ -1,14 +1,13 @@
 .chat-page-container {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  background-color: #f4f4f4;
+  padding: 0 1.5rem;
 }
 
 .chat-window {
   width: 100%;
   max-width: 900px;
-  height: calc(100vh - 120px);
+  height: calc(100vh - 110px);
   margin: 1rem auto;
   border: 1px solid #ddd;
   background: #fff;
@@ -61,16 +60,16 @@
 }
 
 .message-bubble.sent {
-  background-color: #ffd700; /* Amarelo (cor do tema) */
-  color: #333;
+  background-color: #007bff;
+  color: #fff;
   align-self: flex-end;
   border-bottom-right-radius: 4px;
 }
 .message-bubble.sent strong {
-  color: #333;
+  color: rgba(255, 255, 255, 0.85);
 }
 .message-bubble.sent .timestamp {
-  color: #777;
+  color: rgba(255, 255, 255, 0.75);
 }
 
 .message-bubble.received {
@@ -97,10 +96,20 @@
 
 .chat-footer button {
   padding: 0.75rem 1.5rem;
-  background: #333;
+  background: #007bff;
   color: white;
   border: none;
   border-radius: 20px;
   cursor: pointer;
   font-weight: 600;
+}
+
+.chat-header a {
+  color: inherit;
+}
+
+.chat-empty {
+  margin: auto;
+  color: #868e96;
+  text-align: center;
 }

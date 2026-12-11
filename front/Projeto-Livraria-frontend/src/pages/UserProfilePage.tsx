@@ -1,138 +1,112 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-// import { Navbar } from "../components/Navbar"; // <-- LINHA REMOVIDA
+import { Link, useParams, useNavigate } from "react-router-dom";
+import { FaMapMarkerAlt, FaUserCircle } from "react-icons/fa";
 import { getUserById } from "../services/userService";
 import { getBooksForPublicProfile } from "../services/inventoryService";
 import { initiateChatApi } from "../services/chatService";
 import type { IUserPublic } from "../services/userService";
 import type { IBookInventory } from "../services/inventoryService";
-// Linhas corretas
-import "../styles/CommunityList.css";
+import { BookCard } from "../components/BookCard";
+import { useAuth } from "../hooks/useAuth";
+import { useWishlist } from "../hooks/useWishlist";
+import { useToast, errorMessage } from "../contexts/ToastContext";
+import "../styles/MyShelfPage.css";
+import "../styles/UserProfilePage.css";
 
 export function UserProfilePage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate(); // 3. Inicializar o hook
-
-  const [user, setUser] = useState<IUserPublic | null>(null);
+  const navigate = useNavigate();
+  const toast = useToast();
+  const { user: me } = useAuth();
+  const wishlist = useWishlist();
+  const [profile, setProfile] = useState<IUserPublic | null>(null);
   const [books, setBooks] = useState<IBookInventory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const isMe = Number(id) === me?.id;
+
   useEffect(() => {
-    if (!id) {
-      setError("ID de usuário não fornecido.");
-      setLoading(false);
-      return;
-    }
-    const loadProfileData = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const userData = await getUserById(id);
-        const userBooks = await getBooksForPublicProfile(id);
-        setUser(userData);
+    if (!id) return;
+    setLoading(true);
+    setError(null);
+    Promise.all([getUserById(id), getBooksForPublicProfile(id)])
+      .then(([userData, userBooks]) => {
+        setProfile(userData);
         setBooks(userBooks);
-      } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadProfileData();
+      })
+      .catch((err) => setError(errorMessage(err, "Usuário não encontrado.")))
+      .finally(() => setLoading(false));
   }, [id]);
 
   const handleStartChat = async () => {
-    if (!id) return;
     try {
-      const response = await initiateChatApi(id);
-      const { negociacaoId } = response;
+      const { negociacaoId } = await initiateChatApi(id!);
       navigate(`/chat/${negociacaoId}`);
-    } catch (err: any) {
-      alert(`Erro ao iniciar chat: ${err.message}`);
+    } catch (err) {
+      toast(errorMessage(err, "Não foi possível iniciar a conversa."), "error");
     }
   };
 
-  const renderContent = () => {
-    if (loading) {
-      return (
-        <p style={{ textAlign: "center", padding: "2rem" }}>
-          Carregando perfil...
-        </p>
-      );
-    }
-    if (error || !user) {
-      return (
-        <p style={{ textAlign: "center", padding: "2rem", color: "red" }}>
-          Erro: {error || "Usuário não encontrado."}
-        </p>
-      );
-    }
-    return (
-      <>
-        <h2>Livros disponíveis de {user.nome}</h2>
-        {books.length === 0 ? (
-          <p style={{ textAlign: "center", padding: "1rem" }}>
-            Este usuário não tem nenhum livro para troca no momento.
-          </p>
-        ) : (
-          <div
-            className="user-grid"
-            style={{
-              gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
-            }}
-          >
-            {books.map((book) => (
-              <div key={book.inventario_id} className="book-card">
-                <div className="book-card-image">
-                  <img src={book.url_capa} alt={book.titulo} />
-                  <span className="book-card-tag promo">
-                    {book.estado_conservacao}
-                  </span>
-                </div>
-                <h3 className="book-card-title">{book.titulo}</h3>
-                <div className="book-card-price">
-                  <span className="new-price">
-                    R${" "}
-                    {parseFloat(book.valor_troca.toString())
-                      .toFixed(2)
-                      .replace(".", ",")}
-                  </span>
-                </div>
-                <span className="installments">
-                  Postado por: {book.nome_usuario}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </>
-    );
-  };
+  if (loading) return <p className="list-message list-wrapper">Carregando perfil...</p>;
+  if (error || !profile)
+    return <p className="list-message list-wrapper">{error || "Usuário não encontrado."}</p>;
+
+  const local = [profile.cidade, profile.estado].filter(Boolean).join(" - ");
 
   return (
-    <div>
-      {/* <Navbar onChatIconClick={() => {}} /> */} {/* <-- LINHA REMOVIDA */}
-      <main style={{ padding: "2rem", maxWidth: "1200px", margin: "0 auto" }}>
-        <h2>Página de Perfil do Usuário</h2>
-        {loading ? (
-          <p>Carregando...</p>
-        ) : user ? (
-          <>
-            <h1>{user.nome}</h1>
-            <p>
-              Membro desde: {new Date(user.data_cadastro).toLocaleDateString()}
-            </p>
-            <button className="auth-button" onClick={handleStartChat}>
-              Iniciar Chat com {user.nome}
-            </button>
-          </>
+    <div className="list-wrapper">
+      <section className="profile-header">
+        <FaUserCircle className="profile-avatar" />
+        <div className="profile-info">
+          <h1>{profile.nome}</h1>
+          <p>
+            {local && (
+              <>
+                <FaMapMarkerAlt /> {local} ·{" "}
+              </>
+            )}
+            Membro desde {new Date(profile.data_cadastro).toLocaleDateString("pt-BR")}
+          </p>
+        </div>
+        {isMe ? (
+          <Link to="/configuracoes" className="page-header-action">
+            Editar perfil
+          </Link>
         ) : (
-          <p style={{ color: "red" }}>{error}</p>
+          <button className="page-header-action" onClick={handleStartChat}>
+            Conversar com {profile.nome.split(" ")[0]}
+          </button>
         )}
+      </section>
 
-        <hr style={{ margin: "2rem 0" }} />
-        {renderContent()}
-      </main>
+      <h2 className="shelf-title">
+        {isMe ? "Seus livros disponíveis" : "Livros disponíveis para troca"} ({books.length})
+      </h2>
+
+      {books.length === 0 ? (
+        <p className="list-message">Nenhum livro disponível para troca no momento.</p>
+      ) : (
+        <div className="book-grid">
+          {books.map((book) => (
+            <BookCard
+              key={book.inventario_id}
+              book={book}
+              isFavorited={wishlist.isFavorited(book.inventario_id)}
+              onToggleFavorite={
+                isMe ? undefined : () => wishlist.toggle(book.inventario_id, book.titulo)
+              }
+              footer={
+                book.descricao_usuario ? (
+                  <span className="book-card-owner">{book.descricao_usuario}</span>
+                ) : null
+              }
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
+
+export default UserProfilePage;

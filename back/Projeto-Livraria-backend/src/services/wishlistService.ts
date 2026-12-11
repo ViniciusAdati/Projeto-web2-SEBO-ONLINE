@@ -38,3 +38,27 @@ export const toggleWishlistItem = async (
     connection.release();
   }
 };
+
+// Itens completos da lista de desejos (livro, dono e estado), para a página "Lista de desejos".
+export const getWishlistItems = async (userId: number) => {
+  const [rows] = await pool.execute(
+    `SELECT
+       inv.id AS inventario_id,
+       inv.valor_troca,
+       inv.estado_conservacao,
+       inv.descricao_usuario,
+       l.titulo,
+       l.autor,
+       l.url_capa,
+       u.nome AS nome_usuario,
+       u.id AS usuario_id
+     FROM lista_desejos ld
+     JOIN inventario inv ON inv.id = ld.inventario_id
+     JOIN livros l ON l.id = inv.livro_id
+     JOIN usuarios u ON u.id = inv.usuario_id
+     WHERE ld.usuario_id = ?
+     ORDER BY ld.data_adicao DESC`,
+    [userId]
+  );
+  return rows;
+};

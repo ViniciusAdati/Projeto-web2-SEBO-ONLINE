@@ -1,18 +1,184 @@
-.favorite-btn {
+/* Card de livro usado na home, estante, perfil e lista de desejos */
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 22px;
+}
+
+.book-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #e9ecef;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.book-card:hover {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.book-card.clickable {
+  cursor: pointer;
+}
+
+.book-card-image {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: #f1f3f5;
+}
+
+/* A capa ocupa a área inteira, sem mudar a altura do card */
+.book-card-image img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.book-card-tag {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fff;
+  background: #495057;
+}
+
+.book-card-tag.Novo { background: #2b8a3e; }
+.book-card-tag.Seminovo { background: #1971c2; }
+.book-card-tag.Usado { background: #e67700; }
+.book-card-tag.Desgastado { background: #868e96; }
+
+.book-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px 12px;
+  flex: 1;
+}
+
+.book-card-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #212529;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.book-card-author {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #6c757d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.book-card-price {
+  margin-top: 6px;
+}
+
+.book-card-price .new-price {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #007bff;
+}
+
+.book-card-owner {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: #6c757d;
+}
+
+.book-card-owner a {
+  color: #007bff;
+  text-decoration: none;
+}
+
+.book-card-owner a:hover {
+  text-decoration: underline;
+}
+
+.book-card-action {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: #007bff;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.book-card-action:hover {
+  background: #0062cc;
+}
+
+.book-card-action.secondary {
+  background: #f1f3f5;
+  color: #343a40;
+}
+
+.book-card-action.secondary:hover {
+  background: #e9ecef;
+}
+
+/* Coração da lista de desejos */
+.favorite-btn,
+.book-card-remove {
   position: absolute;
   top: 8px;
   right: 8px;
-  background: transparent;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: none;
-  font-size: 1.4rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: #868e96;
+  font-size: 1rem;
   cursor: pointer;
-  transition: transform 0.2s ease;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  transition: transform 0.15s ease, color 0.15s ease;
 }
 
-.favorite-btn:hover {
-  transform: scale(1.2);
+.favorite-btn:hover,
+.book-card-remove:hover {
+  transform: scale(1.1);
+  color: #e03131;
 }
 
 .favorite-btn.favorited {
-  color: red;
+  color: #e03131;
+}
+
+/* Mensagens de estado das listas */
+.list-message {
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: #6c757d;
+  background: #fff;
+  border: 1px dashed #dee2e6;
+  border-radius: 10px;
+}
+
+.list-message a {
+  color: #007bff;
 }

@@ -1,9 +1,13 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import { JWT_SECRET } from "../config/jwt";
 
 export interface CustomRequest extends Request {
   user?: { id: number; email: string };
 }
+
+export const verifyToken = (token: string) =>
+  jwt.verify(token, JWT_SECRET) as { id: number; email: string };
 
 export const authMiddleware = (
   req: Request,
@@ -11,29 +15,18 @@ export const authMiddleware = (
   next: NextFunction
 ) => {
   const authHeader = req.headers.authorization;
+  const token = authHeader?.split(" ")[1];
 
-  if (!authHeader) {
+  if (!token) {
     return res
       .status(401)
       .json({ message: "Token de autenticação não fornecido." });
   }
 
-  const token = authHeader.split(" ")[1];
-  if (!token) {
-    return res.status(401).json({ message: "Formato de token inválido." });
-  }
-
-  const secretKey =
-    process.env.JWT_SECRET ||
-    "MINHA_CHAVE_SECRETA_SUPER_LONGA_E_ALEATORIA_PARA_O_PROJETO_WEB2";
-
   try {
-    const decoded = jwt.verify(token, secretKey);
-
-    (req as CustomRequest).user = decoded as { id: number; email: string };
-
+    (req as CustomRequest).user = verifyToken(token);
     next();
-  } catch (error) {
+  } catch {
     return res.status(401).json({ message: "Token inválido ou expirado." });
   }
 };

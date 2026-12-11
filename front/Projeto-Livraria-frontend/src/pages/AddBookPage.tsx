@@ -1,154 +1,78 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { searchBooks } from "../services/googleBooksService";
-import { addBookToInventory } from "../services/inventoryService";
-import { toggleWishlist, getWishlist } from "../services/wishlistService";
+import type { BookSearchResult } from "../services/googleBooksService";
+import { useToast } from "../contexts/ToastContext";
 import "../styles/AddBookPage.css";
 import "../styles/BookCard.css";
 
-type BookResult = {
-  id: string;
-  title: string;
-  author: string;
-  imageUrl: string;
-};
-
+// Passo 1: buscar o livro. Passo 2 (ConfirmBookDetailsPage): estado e valor da cópia.
 export default function AddBookPage() {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<BookResult[]>([]);
-  const [wishlist, setWishlist] = useState<string[]>([]);
+  const [results, setResults] = useState<BookSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const navigate = useNavigate();
+  const toast = useToast();
 
-  // 🔍 Busca os livros na API do Google
   const handleSearch = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!query.trim()) return;
-
     setLoading(true);
     setSearched(true);
-
     try {
-      const data = await searchBooks(query);
-
-      const mapped = data.map((item: any) => ({
-        id: item.id,
-        title: item.volumeInfo?.title || "Título desconhecido",
-        author: item.volumeInfo?.authors?.[0] || "Autor desconhecido",
-        imageUrl:
-          item.volumeInfo?.imageLinks?.thumbnail ||
-          "https://via.placeholder.com/150x200?text=Sem+Imagem",
-      }));
-
-      setResults(mapped);
-
-      // Carrega a lista de favoritos
-      const list = await getWishlist();
-      const ids = Array.isArray(list)
-        ? list.map((item: any) => String(item.googleBooksId || item.id))
-        : [];
-      setWishlist(ids);
-    } catch (error) {
-      console.error("Erro ao buscar livros:", error);
+      setResults(await searchBooks(query.trim()));
+    } catch {
+      toast("Não foi possível buscar livros agora. Tente de novo.", "error");
+      setResults([]);
     } finally {
       setLoading(false);
     }
   };
 
-  // 💖 Favoritar ou desfavoritar livro
-  const handleToggleFavorite = async (book: BookResult) => {
-    await toggleWishlist(book.id);
-    const list = await getWishlist();
-    const ids = Array.isArray(list)
-      ? list.map((item: any) => String(item.googleBooksId || item.id))
-      : [];
-    setWishlist(ids);
-  };
-
-  // 📚 Adicionar à estante
-  const handleAddBookToShelf = async (book: BookResult) => {
-    await addBookToInventory(book);
-    alert("Livro adicionado à estante!");
-  };
+  const chooseBook = (book: BookSearchResult) =>
+    navigate("/livros/confirmar-detalhes", { state: { book } });
 
   return (
     <div className="addbook-container-wrapper">
       <main className="addbook-container">
-        <h2>Adicionar Novo Livro/HQ</h2>
-        <p>Busque pelo título ou ISBN para adicionar um item à sua estante.</p>
+        <h2>Adicionar livro à estante</h2>
+        <p>Busque pelo título, autor ou ISBN e escolha a edição que você tem.</p>
 
-        {/* --- FORM DE BUSCA --- */}
-        <form
-          onSubmit={handleSearch}
-          className="addbook-search-form flex flex-col md:flex-row items-center gap-3"
-        >
+        <form onSubmit={handleSearch} className="addbook-search-form">
           <input
             type="text"
-            placeholder="Digite o título ou ISBN..."
+            placeholder="Ex.: Dom Casmurro, Tolkien, 9788535914849..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="flex-1 border rounded-lg p-2 w-full md:w-auto"
           />
-
-          {/* ✅ margin-top aplicada em telas pequenas */}
-          <button
-            type="submit"
-            className="bg-blue-500 text-white px-4 py-2 rounded-lg mt-3 md:mt-0 hover:bg-blue-600 transition"
-          >
-            Buscar
+          <button type="submit" disabled={loading}>
+            {loading ? "Buscando..." : "Buscar"}
           </button>
         </form>
 
-        <hr className="my-4" />
-
-        {/* --- RESULTADOS --- */}
         <div className="results-container">
-          {loading && (
-            <p className="results-message">Carregando resultados...</p>
-          )}
           {!loading && searched && results.length === 0 && (
-            <p className="results-message">
-              Nenhum resultado encontrado para "{query}".
-            </p>
+            <p className="list-message">Nenhum resultado para "{query}".</p>
           )}
 
-          <div className="addbook-results-grid">
+          <div className="book-grid">
             {results.map((book) => (
-              <div key={book.id} className="book-card">
-                <div className="book-card-image relative">
-                  <img src={book.imageUrl} alt={book.title} />
-
-                  {/* ❤️ BOTÃO FAVORITAR */}
-                  <button
-                    type="button"
-                    className={`favorite-btn ${
-                      wishlist.includes(book.id) ? "favorited" : ""
-                    }`}
-                    onClick={() => handleToggleFavorite(book)}
-                    title={
-                      wishlist.includes(book.id)
-                        ? "Remover dos favoritos"
-                        : "Adicionar aos favoritos"
-                    }
-                  >
-                    {wishlist.includes(book.id) ? "❤️" : "🤍"}
-                  </button>
+              <div key={book.id} className="book-card clickable" onClick={() => chooseBook(book)}>
+                <div className="book-card-image">
+                  <img
+                    src={book.imageUrl}
+                    alt={book.title}
+                    onError={(e) => (e.currentTarget.src = "/sem-capa.svg")}
+                  />
                 </div>
-
                 <div className="book-card-content">
-                  <h3 className="book-card-title">{book.title}</h3>
+                  <h3 className="book-card-title" title={book.title}>
+                    {book.title}
+                  </h3>
                   <p className="book-card-author">{book.author}</p>
-                  <div className="book-card-price">
-                    <span className="new-price">R$ ??.??</span>
-                  </div>
-                  <span className="installments">Via Google Books</span>
+                  <button className="book-card-action">Escolher este</button>
                 </div>
-
-                <button
-                  className="auth-button"
-                  onClick={() => handleAddBookToShelf(book)}
-                >
-                  Adicionar à Estante
-                </button>
               </div>
             ))}
           </div>

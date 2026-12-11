@@ -121,7 +121,7 @@ export const getMessageHistory = async (negociacaoId: number) => {
       FROM mensagens m 
       JOIN usuarios u ON m.remetente_id = u.id 
       WHERE m.negociacao_id = ?
-      ORDER BY m.timestamp ASC;
+      ORDER BY m.timestamp ASC, m.id ASC;
     `;
     const [rows] = await pool.execute(sql, [negociacaoId]);
     return rows;
@@ -166,3 +166,38 @@ export const getOtherParticipantId = async (
   }
 };
 // --- FIM DA NOVA FUNÇÃO ---
+
+// O usuário participa desta negociação?
+export const isParticipant = async (
+  negociacaoId: number,
+  userId: number
+): Promise<boolean> => {
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    "SELECT 1 FROM negociacao_participantes WHERE negociacao_id = ? AND usuario_id = ? LIMIT 1",
+    [negociacaoId, userId]
+  );
+  return rows.length > 0;
+};
+
+// Conversas do usuário, com a outra pessoa e a última mensagem.
+export const listConversations = async (userId: number) => {
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    `SELECT
+       np.negociacao_id AS negociacaoId,
+       outro.id AS outroUsuarioId,
+       outro.nome AS outroUsuarioNome,
+       (SELECT m.conteudo FROM mensagens m
+          WHERE m.negociacao_id = np.negociacao_id
+          ORDER BY m.timestamp DESC, m.id DESC LIMIT 1) AS ultimaMensagem,
+       (SELECT MAX(m.timestamp) FROM mensagens m
+          WHERE m.negociacao_id = np.negociacao_id) AS ultimaData
+     FROM negociacao_participantes np
+     JOIN negociacao_participantes np2
+       ON np2.negociacao_id = np.negociacao_id AND np2.usuario_id <> np.usuario_id
+     JOIN usuarios outro ON outro.id = np2.usuario_id
+     WHERE np.usuario_id = ?
+     ORDER BY ultimaData IS NULL, ultimaData DESC`,
+    [userId]
+  );
+  return rows;
+};

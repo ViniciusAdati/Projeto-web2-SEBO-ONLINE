@@ -4,3 +4,7 @@ dist/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+*.tsbuildinfo
+# gerados pelo tsc -b a partir do vite.config.ts
+front/Projeto-Livraria-frontend/vite.config.js
+front/Projeto-Livraria-frontend/vite.config.d.ts

@@ -1,40 +1,68 @@
-import { Heart } from "lucide-react";
+import type { ReactNode } from "react";
+import { FaHeart, FaRegHeart } from "react-icons/fa";
+import type { IBookInventory } from "../services/inventoryService";
+import "../styles/BookCard.css";
 
 interface BookCardProps {
-  book: any;
-  isFavorited: boolean;
-  onToggleFavorite: () => void;
-  onAddBook: () => void;
+  book: IBookInventory;
+  onClick?: () => void;
+  isFavorited?: boolean;
+  onToggleFavorite?: () => void;
+  footer?: ReactNode; // texto ou botões extras no rodapé do card
+  topRight?: ReactNode; // ação no canto (ex.: remover)
 }
 
-function BookCard({
+export const formatPrice = (value: number | string) =>
+  Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+export function BookCard({
   book,
+  onClick,
   isFavorited,
   onToggleFavorite,
-  onAddBook,
+  footer,
+  topRight,
 }: BookCardProps) {
   return (
-    <div className="relative bg-white shadow-md rounded-xl p-3 flex flex-col hover:shadow-lg transition">
-      <img
-        src={book.thumbnail}
-        alt={book.title}
-        className="w-full h-48 object-cover rounded-md mb-3"
-      />
-      <h3 className="font-semibold text-sm mb-1">{book.title}</h3>
-      <p className="text-xs text-gray-600 mb-2">{book.authors?.join(", ")}</p>
-      <button
-        onClick={onAddBook}
-        className="bg-blue-500 text-white py-1 px-3 rounded text-xs hover:bg-blue-600"
-      >
-        Adicionar
-      </button>
-      <button onClick={onToggleFavorite} className="absolute top-2 right-2">
-        <Heart
-          className={`w-5 h-5 ${
-            isFavorited ? "text-red-500 fill-red-500" : "text-gray-400"
-          }`}
+    <div
+      className={`book-card ${onClick ? "clickable" : ""}`}
+      onClick={onClick}
+    >
+      <div className="book-card-image">
+        <img
+          src={book.url_capa || "/sem-capa.svg"}
+          alt={book.titulo}
+          onError={(e) => (e.currentTarget.src = "/sem-capa.svg")}
         />
-      </button>
+        <span className={`book-card-tag ${book.estado_conservacao}`}>
+          {book.estado_conservacao}
+        </span>
+        {onToggleFavorite && (
+          <button
+            type="button"
+            className={`favorite-btn ${isFavorited ? "favorited" : ""}`}
+            title={isFavorited ? "Remover da lista de desejos" : "Adicionar à lista de desejos"}
+            aria-pressed={!!isFavorited}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleFavorite();
+            }}
+          >
+            {isFavorited ? <FaHeart /> : <FaRegHeart />}
+          </button>
+        )}
+        {topRight}
+      </div>
+      <div className="book-card-content">
+        <h3 className="book-card-title" title={book.titulo}>
+          {book.titulo}
+        </h3>
+        <p className="book-card-author">{book.autor || "Autor desconhecido"}</p>
+        <div className="book-card-price">
+          <span className="new-price">{formatPrice(book.valor_troca)}</span>
+        </div>
+        {footer}
+      </div>
     </div>
   );
 }
