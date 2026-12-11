@@ -1,18 +1,8 @@
-// src/contexts/AuthContext.tsx
-
-import {
-  createContext,
-  useState,
-  useEffect,
-  useContext,
-  useCallback,
-} from "react";
+import { createContext, useState, useEffect, useCallback } from "react";
 import type { ReactNode } from "react";
-// A importação do serviço de login é necessária
-import { login as apiLogin } from "../services/authService";
 import { io, Socket } from "socket.io-client";
+import { login as apiLogin } from "../services/authService";
 
-// --- EXPORTANDO AS INTERFACES ---
 export interface Notification {
   id: string;
   senderName: string;
@@ -22,168 +12,107 @@ export interface Notification {
 
 export interface User {
   id: number;
-  nome: string; // <-- Usando 'nome' (com 'o')
+  nome: string;
   email: string;
-  avatarUrl?: string;
+  cidade?: string | null;
+  estado?: string | null;
 }
 
-// --- INTERFACE DE CONTEXTO ---
 interface AuthContextType {
   user: User | null;
   token: string | null;
   socket: Socket | null;
   login: (email: string, senha: string) => Promise<void>;
   logout: () => void;
+  updateUser: (data: Partial<User>) => void;
   unreadCount: number;
   notifications: Notification[];
-  addNotification: (notificationData: any) => void;
   markAsRead: () => void;
 }
 
 export const AuthContext = createContext<AuthContextType>(null!);
-export const useAuth = () => useContext(AuthContext); // Hook para usar o contexto
 
-interface AuthProviderProps {
-  children: ReactNode;
+// Lê a sessão salva já na primeira renderização, para não "piscar" a tela de login.
+function readStoredSession(): { user: User | null; token: string | null } {
+  try {
+    const token = localStorage.getItem("authToken");
+    const user = JSON.parse(localStorage.getItem("authUser") || "null");
+    if (token && user?.id && user?.nome) return { user, token };
+  } catch {
+    /* sessão inválida: ignora */
+  }
+  localStorage.removeItem("authToken");
+  localStorage.removeItem("authUser");
+  return { user: null, token: null };
 }
 
-export function AuthProvider({ children }: AuthProviderProps) {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session] = useState(readStoredSession);
+  const [user, setUser] = useState<User | null>(session.user);
+  const [token, setToken] = useState<string | null>(session.token);
   const [socket, setSocket] = useState<Socket | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
-  // Função para Desconectar
-  const disconnectSocket = useCallback(() => {
-    setSocket((currentSocket) => {
-      if (currentSocket) {
-        currentSocket.disconnect();
-      }
-      return null;
+  // Um socket por sessão, autenticado com o mesmo JWT da API.
+  useEffect(() => {
+    if (!token) return;
+    const s = io({
+      path: "/api/socket.io",
+      auth: { token },
+      transports: ["websocket", "polling"],
     });
-  }, []);
-
-  // Efeito 1: Carregar localStorage
-  useEffect(() => {
-    const storedToken = localStorage.getItem("authToken");
-    const storedUser = localStorage.getItem("authUser");
-    let initialUser: User | null = null;
-
-    if (storedToken && storedUser) {
-      try {
-        initialUser = JSON.parse(storedUser);
-        if (initialUser && initialUser.id && initialUser.nome) {
-          setUser(initialUser);
-          setToken(storedToken);
-        } else {
-          localStorage.clear();
-          initialUser = null;
-        }
-      } catch (e) {
-        localStorage.clear();
-        initialUser = null;
-      }
-    }
-
-    if (initialUser?.id) {
-      const newSocket = io({
-        path: "/api/socket.io",
-        query: { userId: initialUser.id },
-        transports: ["websocket", "polling"],
-      });
-      setSocket(newSocket);
-    }
-
-    return () => {
-      setSocket((currentSocket) => {
-        currentSocket?.disconnect();
-        return null;
-      });
-    };
-  }, []);
-
-  // Efeito 2: Listeners do Socket
-  useEffect(() => {
-    if (socket) {
-      const handleNewNotification = (data: any) => {
-        addNotification(data);
-      };
-      socket.on("new_message_notification", handleNewNotification);
-      socket.on("connect", () => console.log("[Socket Conectado]:", socket.id));
-      socket.on("disconnect", (reason) =>
-        console.log("[Socket Desconectado]:", reason)
+    s.on("new_message_notification", (data: any) => {
+      setNotifications((prev) =>
+        [
+          {
+            id: String(data.messageId ?? Date.now()),
+            senderName: data.remetente_nome || "Alguém",
+            negociacaoId: data.negociacaoId,
+            timestamp: data.timestamp || new Date().toISOString(),
+          },
+          ...prev,
+        ].slice(0, 20)
       );
-      socket.on("connect_error", (err) => console.error("[Socket Erro]:", err));
+      setUnreadCount((n) => n + 1);
+    });
+    s.on("connect_error", (err) => console.error("[Socket]", err.message));
+    setSocket(s);
+    return () => {
+      s.disconnect();
+      setSocket(null);
+    };
+  }, [token]);
 
-      return () => {
-        socket.off("new_message_notification", handleNewNotification);
-        socket.off("connect");
-        socket.off("disconnect");
-        socket.off("connect_error");
-      };
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [socket]);
-
-  // Função Login (usando apiLogin)
   const login = async (email: string, senha: string) => {
-    try {
-      // --- CORREÇÃO (TS6133): Agora usa apiLogin, email, senha ---
-      const response = await apiLogin(email, senha);
-
-      disconnectSocket();
-      setUser(response.usuario);
-      setToken(response.token);
-      localStorage.setItem("authToken", response.token);
-      localStorage.setItem("authUser", JSON.stringify(response.usuario));
-
-      if (response.usuario?.id) {
-        const newSocket = io({
-          path: "/api/socket.io",
-          query: { userId: response.usuario.id },
-          transports: ["websocket", "polling"],
-        });
-        setSocket(newSocket);
-      }
-    } catch (error) {
-      console.error("Falha ao logar (contexto):", error);
-      throw error;
-    }
+    const response = await apiLogin(email, senha);
+    localStorage.setItem("authToken", response.token);
+    localStorage.setItem("authUser", JSON.stringify(response.usuario));
+    setUser(response.usuario);
+    setToken(response.token);
   };
 
-  // Função Logout
   const logout = () => {
-    disconnectSocket();
-    setUser(null);
-    setToken(null);
     localStorage.removeItem("authToken");
     localStorage.removeItem("authUser");
+    setUser(null);
+    setToken(null);
     setNotifications([]);
     setUnreadCount(0);
   };
 
-  // --- CORREÇÃO (TS6133): Adiciona lógica real ---
-  const addNotification = useCallback((notificationData: any) => {
-    const newNotification: Notification = {
-      id: notificationData.messageId || `notif-${Date.now()}`,
-      senderName: notificationData.remetente_nome || "Alguém",
-      negociacaoId: notificationData.negociacaoId,
-      timestamp: notificationData.timestamp || new Date().toISOString(),
-    };
-    // --- FIM DA CORREÇÃO ---
-
-    setNotifications((prev) => [newNotification, ...prev].slice(0, 20));
-    setUnreadCount((prev) => prev + 1);
+  const updateUser = useCallback((data: Partial<User>) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, ...data };
+      localStorage.setItem("authUser", JSON.stringify(next));
+      return next;
+    });
   }, []);
 
-  // Função para limpar o contador (mas não a lista)
-  const markAsRead = useCallback(() => {
-    setUnreadCount(0);
-  }, []);
+  const markAsRead = useCallback(() => setUnreadCount(0), []);
 
   return (
-    // --- CORREÇÃO (TS18004): Propriedade 'login' estava faltando ---
     <AuthContext.Provider
       value={{
         user,
@@ -191,9 +120,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
         socket,
         login,
         logout,
+        updateUser,
         unreadCount,
         notifications,
-        addNotification,
         markAsRead,
       }}
     >

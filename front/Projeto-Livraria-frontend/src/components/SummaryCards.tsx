@@ -1,18 +1,40 @@
-import React from 'react'
-import SummaryCard from './SummaryCard'
-import { BsBoxes, BsBookmarkHeart, BsShuffle } from 'react-icons/bs'
-import { GiOpenBook } from 'react-icons/gi'
-import '../styles/SummaryCards.css'
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { BsShuffle, BsBookmarkHeart, BsChatDots } from "react-icons/bs";
+import { GiOpenBook } from "react-icons/gi";
+import SummaryCard from "./SummaryCard";
+import { getMyStats } from "../services/userService";
+import type { IMyStats } from "../services/userService";
+import "../styles/SummaryCards.css";
 
-const SummaryCards: React.FC = () => {
+// Números do usuário logado, calculados pela API.
+const SummaryCards = () => {
+  const [stats, setStats] = useState<IMyStats | null>(null);
+
+  useEffect(() => {
+    getMyStats()
+      .then(setStats)
+      .catch(() => setStats(null));
+  }, []);
+
+  const value = (key: keyof IMyStats) => (stats ? stats[key] : "–");
+
   return (
     <div className="summary-cards-container">
-      <SummaryCard title="Matches Disponíveis" value={24} Icon={BsShuffle} />
-      <SummaryCard title="Minha Coleção" value={156} Icon={GiOpenBook} />
-      <SummaryCard title="Lista de Desejos" value={43} Icon={BsBookmarkHeart} />
-      <SummaryCard title="Trocas Ativas" value={7} Icon={BsBoxes} />
+      <Link to="/" className="summary-card-link">
+        <SummaryCard title="Livros disponíveis para troca" value={value("disponiveis")} Icon={BsShuffle} />
+      </Link>
+      <Link to="/minha-estante" className="summary-card-link">
+        <SummaryCard title="Minha estante" value={value("minhaEstante")} Icon={GiOpenBook} />
+      </Link>
+      <Link to="/lista-de-desejos" className="summary-card-link">
+        <SummaryCard title="Lista de desejos" value={value("listaDesejos")} Icon={BsBookmarkHeart} />
+      </Link>
+      <div className="summary-card-link">
+        <SummaryCard title="Conversas" value={value("conversas")} Icon={BsChatDots} />
+      </div>
     </div>
-  )
-}
+  );
+};
 
-export default SummaryCards
+export default SummaryCards;

@@ -1,121 +1,84 @@
-// src/pages/MyShelfPage.tsx
-
 import { useState, useEffect } from "react";
-// import { Navbar } from "../components/Navbar"; // <-- REMOVIDO (Corrige duplicata)
+import { Link } from "react-router-dom";
+import { FaTimes } from "react-icons/fa";
 import { getMyBooks, deleteMyBook } from "../services/inventoryService";
 import type { IBookInventory } from "../services/inventoryService";
-import { FaTimes } from "react-icons/fa";
-import "../styles/MyShelfPage.css"; // Importa o novo CSS do título/layout
+import { BookCard } from "../components/BookCard";
+import { useToast, errorMessage } from "../contexts/ToastContext";
+import "../styles/MyShelfPage.css";
 
 export function MyShelfPage() {
   const [myBooks, setMyBooks] = useState<IBookInventory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   useEffect(() => {
-    const loadMyData = async () => {
-      try {
-        setLoading(true);
-        const data = await getMyBooks();
-        setMyBooks(data);
-      } catch (err: any) {
-        setError(err.message || "Você precisa estar logado para ver isso.");
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadMyData();
+    getMyBooks()
+      .then(setMyBooks)
+      .catch((err) => setError(errorMessage(err, "Não foi possível carregar sua estante.")))
+      .finally(() => setLoading(false));
   }, []);
 
-  const handleRemoveBook = async (bookId: number, bookTitle: string) => {
-    if (
-      window.confirm(
-        `Tem certeza que deseja remover "${bookTitle}" da sua estante?`
-      )
-    ) {
-      try {
-        await deleteMyBook(bookId);
-        setMyBooks((prevBooks) =>
-          prevBooks.filter((book) => book.inventario_id !== bookId)
-        );
-        alert("Livro removido com sucesso!");
-      } catch (err: any) {
-        alert(`Erro ao remover: ${err.message}`);
-      }
+  const handleRemoveBook = async (book: IBookInventory) => {
+    if (!window.confirm(`Remover "${book.titulo}" da sua estante?`)) return;
+    try {
+      await deleteMyBook(book.inventario_id);
+      setMyBooks((prev) => prev.filter((b) => b.inventario_id !== book.inventario_id));
+      toast(`"${book.titulo}" foi removido da estante.`, "success");
+    } catch (err) {
+      toast(errorMessage(err, "Não foi possível remover o livro."), "error");
     }
   };
 
   const renderContent = () => {
-    if (loading) {
-      return <p className="shelf-message">Carregando minha estante...</p>;
-    }
-    if (error) {
-      return <p className="shelf-message error">Erro: {error}</p>;
-    }
-    if (myBooks.length === 0) {
+    if (loading) return <p className="list-message">Carregando sua estante...</p>;
+    if (error) return <p className="list-message">{error}</p>;
+    if (myBooks.length === 0)
       return (
-        <p className="shelf-message">
-          Você ainda não adicionou nenhum livro à sua estante.
+        <p className="list-message">
+          Sua estante está vazia. <Link to="/livros/adicionar">Adicione um livro</Link> para
+          começar a trocar.
         </p>
       );
-    }
-
     return (
-      <div
-        className="user-grid" // Esta classe usa o CSS do MyShelfPage.css
-        // Removemos o style inline
-      >
+      <div className="book-grid">
         {myBooks.map((book) => (
-          <div key={book.inventario_id} className="book-card">
-            <button
-              className="book-card-remove"
-              title="Remover da Estante"
-              onClick={() => handleRemoveBook(book.inventario_id, book.titulo)}
-            >
-              <FaTimes />
-            </button>
-            <div className="book-card-image">
-              <img src={book.url_capa} alt={book.titulo} />
-              <span
-                className={`book-card-tag ${book.estado_conservacao.replace(
-                  /\s/g,
-                  ""
-                )}`}
+          <BookCard
+            key={book.inventario_id}
+            book={book}
+            topRight={
+              <button
+                className="book-card-remove"
+                title="Remover da estante"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleRemoveBook(book);
+                }}
               >
-                {book.estado_conservacao}
-              </span>
-            </div>
-            <h3 className="book-card-title">{book.titulo}</h3>
-            {/* Adicionando autor que faltava na estrutura */}
-            <p className="book-card-author">
-              {book.autor || "Autor desconhecido"}
-            </p>
-            <div className="book-card-price">
-              <span className="new-price">
-                R${" "}
-                {parseFloat(book.valor_troca.toString())
-                  .toFixed(2)
-                  .replace(".", ",")}
-              </span>
-            </div>
-            <span className="installments">
-              Postado por: {book.nome_usuario} (Você)
-            </span>
-          </div>
+                <FaTimes />
+              </button>
+            }
+            footer={
+              book.descricao_usuario ? (
+                <span className="book-card-owner">{book.descricao_usuario}</span>
+              ) : null
+            }
+          />
         ))}
       </div>
     );
   };
 
   return (
-    <div>
-      {/* <Navbar ... /> <-- REMOVIDO */}
-      <div className="list-wrapper">
-        {/* --- CORREÇÃO: Trocada a classe do título --- */}
+    <div className="list-wrapper">
+      <div className="page-header">
         <h2 className="shelf-title">Minha Estante</h2>
-        {/* --- FIM DA CORREÇÃO --- */}
-        {renderContent()}
+        <Link to="/livros/adicionar" className="page-header-action">
+          + Adicionar livro
+        </Link>
       </div>
+      {renderContent()}
     </div>
   );
 }

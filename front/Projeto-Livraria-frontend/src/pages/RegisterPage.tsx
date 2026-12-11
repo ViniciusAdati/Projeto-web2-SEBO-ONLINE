@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import "../styles/AuthPage.css";
 // Precisamos do 'api' para fazer a chamada de registro
 import api from "../services/api";
+import { useToast } from "../contexts/ToastContext";
 
 export function RegisterPage() {
   const [nome, setNome] = useState("");
@@ -11,6 +12,7 @@ export function RegisterPage() {
   const [password, setPassword] = useState("");
   const [formError, setFormError] = useState("");
   const navigate = useNavigate();
+  const toast = useToast();
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -34,7 +36,7 @@ export function RegisterPage() {
         senha: password, // O backend espera 'senha' (vimos no authService)
       });
 
-      alert("Conta criada com sucesso! Você será redirecionado para o login.");
+      toast("Conta criada! Agora é só entrar.", "success");
       navigate("/login"); // Redireciona para o login
     } catch (error: any) {
       console.error("Falha no registro:", error);
@@ -108,8 +110,8 @@ export function RegisterPage() {
 
       {/* Coluna da Direita (Clientes Registrados) */}
       <div className="auth-column">
-        <h2>Clientes Registrados</h2>
-        <p>Se você já tem uma conta, acesse usando o link abaixo.</p>
+        <h2>Já tem conta?</h2>
+        <p>Entre com seu e-mail e senha.</p>
 
         {/* --- SUA CORREÇÃO AQUI --- */}
         {/* O link "Fazer Login" agora usa as classes para parecer um botão azul */}

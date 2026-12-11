@@ -1,44 +1,43 @@
 import { useState, useRef, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import "../styles/Navbar.css";
-import { FaBell, FaCommentDots, FaChevronDown } from "react-icons/fa";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { FaBell, FaCommentDots, FaChevronDown, FaBookOpen } from "react-icons/fa";
 import { useAuth } from "../hooks/useAuth";
 import { NotificationPopup } from "./NotificationPopup";
+import "../styles/Navbar.css";
 
 interface NavbarProps {
   onChatIconClick: () => void;
 }
 
-function useOutsideAlerter(
-  ref: React.RefObject<HTMLElement | null>,
-  callback: () => void
-) {
+// Fecha um menu quando se clica fora dele.
+function useOutsideClick(ref: React.RefObject<HTMLElement | null>, onOutside: () => void) {
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (ref.current && !ref.current.contains(event.target as Node)) {
-        callback();
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+    const handle = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) onOutside();
     };
-  }, [ref, callback]);
+    document.addEventListener("mousedown", handle);
+    return () => document.removeEventListener("mousedown", handle);
+  }, [ref, onOutside]);
 }
+
+const initials = (nome?: string) =>
+  (nome || "?")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join("");
 
 export function Navbar({ onChatIconClick }: NavbarProps) {
   const navigate = useNavigate();
-  // --- CORREÇÃO (TS2339): Pega 'markAsRead' ---
   const { user, logout, unreadCount, notifications, markAsRead } = useAuth();
   const [isDropdownOpen, setDropdownOpen] = useState(false);
+  const [isNotificationOpen, setNotificationOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const [isNotificationPopupOpen, setIsNotificationPopupOpen] = useState(false);
-  const notificationPopupRef = useRef<HTMLDivElement>(null);
+  const notificationRef = useRef<HTMLDivElement>(null);
 
-  useOutsideAlerter(dropdownRef, () => setDropdownOpen(false));
-  useOutsideAlerter(notificationPopupRef, () =>
-    setIsNotificationPopupOpen(false)
-  );
+  useOutsideClick(dropdownRef, () => setDropdownOpen(false));
+  useOutsideClick(notificationRef, () => setNotificationOpen(false));
 
   const handleLogout = () => {
     logout();
@@ -46,99 +45,77 @@ export function Navbar({ onChatIconClick }: NavbarProps) {
   };
 
   const navLinks = [
+    { to: "/", label: "Início", end: true },
     { to: "/livros/adicionar", label: "Adicionar Livro" },
-    { to: "/minha-estante", label: "Estante" },
+    { to: "/minha-estante", label: "Minha Estante" },
+    { to: "/lista-de-desejos", label: "Lista de Desejos" },
   ];
-
-  // --- CORREÇÃO (TS2339): Usa 'user.nome' (com 'o') e 'user.avatarUrl' ---
-  const userMock = {
-    name: user?.nome || "Usuário",
-    avatarUrl: user?.avatarUrl || "https://via.placeholder.com/40",
-  };
-  // --- FIM DA CORREÇÃO ---
-
-  const handleBellClick = () => {
-    setIsNotificationPopupOpen((prev) => !prev);
-  };
 
   return (
     <nav className="navbar-container">
       <div className="navbar-logo">
-        {" "}
-        <Link to="/">TrocaHQ</Link>{" "}
+        <Link to="/">
+          <FaBookOpen /> SEBO <span>Online</span>
+        </Link>
       </div>
+
       <div className="navbar-links-main">
         {navLinks.map((link) => (
-          <Link key={link.to} to={link.to} className="nav-link-item">
-            {" "}
-            {link.label}{" "}
-          </Link>
+          <NavLink
+            key={link.to}
+            to={link.to}
+            end={link.end}
+            className={({ isActive }) => `nav-link-item ${isActive ? "active" : ""}`}
+          >
+            {link.label}
+          </NavLink>
         ))}
       </div>
 
       <div className="navbar-user-actions">
         <div className="action-icons">
-          <div className="notification-bell-wrapper" ref={notificationPopupRef}>
-            <FaBell
-              className="action-icon"
-              size={20}
-              onClick={handleBellClick}
-              style={{ cursor: "pointer" }}
-            />
-            {unreadCount > 0 && (
-              <span className="notification-badge">{unreadCount}</span>
-            )}
-
-            {/* --- CORREÇÃO (TS2322): Passa 'markAsRead' para 'onMarkAsRead' --- */}
-            {isNotificationPopupOpen && (
+          <div className="notification-bell-wrapper" ref={notificationRef}>
+            <button
+              type="button"
+              className="icon-button"
+              title="Notificações"
+              onClick={() => setNotificationOpen((open) => !open)}
+            >
+              <FaBell className="action-icon" size={20} />
+              {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+            </button>
+            {isNotificationOpen && (
               <NotificationPopup
                 notifications={notifications}
-                onClose={() => setIsNotificationPopupOpen(false)}
-                onMarkAsRead={markAsRead} // Prop corrigida
+                onClose={() => setNotificationOpen(false)}
+                onMarkAsRead={markAsRead}
               />
             )}
-            {/* --- FIM DA CORREÇÃO --- */}
           </div>
-          <FaCommentDots
-            className="action-icon"
-            size={20}
-            onClick={onChatIconClick}
-            style={{ cursor: "pointer" }}
-          />
+          <button type="button" className="icon-button" title="Conversas" onClick={onChatIconClick}>
+            <FaCommentDots className="action-icon" size={20} />
+          </button>
         </div>
 
         <div className="user-menu" ref={dropdownRef}>
-          <div
-            className="user-profile"
-            onClick={() => setDropdownOpen(!isDropdownOpen)}
-          >
-            <img
-              src={userMock.avatarUrl}
-              alt={userMock.name}
-              className="user-avatar-small"
-            />
-            <span className="user-name-label">{userMock.name}</span>
-            <FaChevronDown
-              className={`arrow-icon ${isDropdownOpen ? "open" : ""}`}
-            />
+          <div className="user-profile" onClick={() => setDropdownOpen((open) => !open)}>
+            <span className="user-avatar-initials">{initials(user?.nome)}</span>
+            <span className="user-name-label">{user?.nome}</span>
+            <FaChevronDown className={`arrow-icon ${isDropdownOpen ? "open" : ""}`} />
           </div>
           {isDropdownOpen && (
-            <ul className="dropdown-menu">
+            <ul className="dropdown-menu" onClick={() => setDropdownOpen(false)}>
               <li>
-                {" "}
-                <Link to="/perfil">Meu Perfil</Link>{" "}
+                <Link to={`/perfil/${user?.id}`}>Meu perfil público</Link>
               </li>
               <li>
-                {" "}
-                <Link to="/configuracoes">Configurações</Link>{" "}
+                <Link to="/configuracoes">Configurações</Link>
               </li>
               <li className="separator"></li>
               <li>
-                {" "}
                 <button onClick={handleLogout} className="logout-button">
-                  {" "}
-                  Sair da conta{" "}
-                </button>{" "}
+                  Sair da conta
+                </button>
               </li>
             </ul>
           )}

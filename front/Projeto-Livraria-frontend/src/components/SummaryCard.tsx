@@ -4,7 +4,7 @@ import "../styles/SummaryCard.css";
 
 interface SummaryCardProps {
   title: string;
-  value: number;
+  value: number | string;
   Icon: IconType;
 }
 

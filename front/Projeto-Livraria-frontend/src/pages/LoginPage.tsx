@@ -1,7 +1,7 @@
 // src/pages/LoginPage.tsx
 
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 // Importa o CSS que acabamos de criar
 import "../styles/AuthPage.css";
 import { useAuth } from "../hooks/useAuth"; // Importa o hook
@@ -10,8 +10,11 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [formError, setFormError] = useState(""); // Estado para erro
+  const [showPassword, setShowPassword] = useState(false);
+  const location = useLocation();
+  const redirectTo = (location.state as { from?: string } | null)?.from || "/";
   const navigate = useNavigate();
-  const { login } = useAuth(); // Pega a função de login do contexto
+  const { login, user } = useAuth(); // Pega a função de login do contexto
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -19,7 +22,7 @@ export function LoginPage() {
 
     try {
       await login(email, password); // Chama a função de login do AuthContext
-      navigate("/"); // Redireciona para a Home (dashboard)
+      navigate(redirectTo, { replace: true }); // Volta para a página pedida
     } catch (error: any) {
       console.error("Falha no login:", error);
       // Define a mensagem de erro
@@ -31,12 +34,14 @@ export function LoginPage() {
     }
   };
 
+  if (user) return <Navigate to={redirectTo} replace />;
+
   return (
     <div className="auth-container">
       {/* Coluna da Esquerda (Login) */}
       <div className="auth-column">
-        <h2>Clientes Registrados</h2>
-        <p>Se você tem uma conta, acesse com seu endereço de e-mail e senha.</p>
+        <h2>Entrar no SEBO Online</h2>
+        <p>Acesse com o e-mail e a senha da sua conta.</p>
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
@@ -56,7 +61,7 @@ export function LoginPage() {
               Senha <span>*</span>
             </label>
             <input
-              type="password"
+              type={showPassword ? "text" : "password"}
               id="senha"
               required
               value={password}
@@ -68,25 +73,27 @@ export function LoginPage() {
           {formError && <p className="form-error-message">{formError}</p>}
 
           <div className="form-checkbox">
-            <input type="checkbox" id="showPass" />
-            <label htmlFor="showPass">Show Password</label>
+            <input
+              type="checkbox"
+              id="showPass"
+              checked={showPassword}
+              onChange={(e) => setShowPassword(e.target.checked)}
+            />
+            <label htmlFor="showPass">Mostrar senha</label>
           </div>
           <button type="submit" className="auth-button">
             Entrar
           </button>
-          <a href="#" className="form-link">
-            Esqueceu a sua senha?
-          </a>
           <p className="required-text">* Campos Obrigatórios</p>
         </form>
       </div>
 
       {/* Coluna da Direita (Novos Clientes) */}
       <div className="auth-column">
-        <h2>Novos Clientes</h2>
+        <h2>Ainda não tem conta?</h2>
         <p>
-          Se você ainda não tem uma conta em nossa plataforma, aproveite para se
-          registrar e desfrutar de todos os nossos recursos.
+          Crie sua conta para montar sua estante, guardar livros na lista de
+          desejos e conversar com outros leitores para combinar trocas.
         </p>
         <Link to="/register" className="auth-button auth-button-secondary">
           Criar Conta

@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import * as userService from "../services/userService";
+import { CustomRequest } from "../middleware/authMiddleware";
 
 // Função existente
 export const getPublicUsers = async (req: Request, res: Response) => {
@@ -47,3 +48,42 @@ export const getCommunityUsers = async (req: Request, res: Response) => {
   }
 };
 // --- FIM DA NOVA FUNÇÃO ---
+
+// --- Rotas do usuário logado (/api/users/me) ---
+
+export const getMe = async (req: CustomRequest, res: Response) => {
+  try {
+    const user = await userService.getMyProfile(req.user!.id);
+    res.status(200).json(user);
+  } catch (error: any) {
+    res.status(404).json({ message: error.message });
+  }
+};
+
+export const updateMe = async (req: CustomRequest, res: Response) => {
+  const { nome, cidade, estado } = req.body ?? {};
+  if (!nome || typeof nome !== "string" || !nome.trim()) {
+    return res.status(400).json({ message: "O nome é obrigatório." });
+  }
+  try {
+    const user = await userService.updateMyProfile(req.user!.id, {
+      nome: nome.trim(),
+      cidade: typeof cidade === "string" ? cidade.trim() : null,
+      estado: typeof estado === "string" ? estado.trim() : null,
+    });
+    res.status(200).json(user);
+  } catch (error: any) {
+    console.error("[userController:updateMe] Erro:", error);
+    res.status(500).json({ message: "Não foi possível salvar o perfil." });
+  }
+};
+
+export const getMyStats = async (req: CustomRequest, res: Response) => {
+  try {
+    const stats = await userService.getMyStats(req.user!.id);
+    res.status(200).json(stats);
+  } catch (error: any) {
+    console.error("[userController:getMyStats] Erro:", error);
+    res.status(500).json({ message: "Não foi possível carregar o painel." });
+  }
+};

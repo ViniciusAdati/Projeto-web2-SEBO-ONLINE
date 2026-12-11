@@ -2,6 +2,7 @@ import { pool } from "../config/database";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { RowDataPacket } from "mysql2";
+import { JWT_SECRET } from "../config/jwt";
 
 export const register = async (
   nome: string,
@@ -48,13 +49,7 @@ export const login = async (email: string, senhaPlana: string) => {
   }
 
   // IMPORTANTE: Mova sua chave secreta para variáveis de ambiente (.env)!
-  const secretKey =
-    process.env.JWT_SECRET ||
-    "MINHA_CHAVE_SECRETA_SUPER_LONGA_E_ALEATORIA_PARA_O_PROJETO_WEB2";
-
-  if (!secretKey) {
-    throw new Error("Chave JWT não configurada.");
-  }
+  const secretKey = JWT_SECRET;
 
   const token = jwt.sign({ id: usuario.id, email: usuario.email }, secretKey, {
     expiresIn: "8h",

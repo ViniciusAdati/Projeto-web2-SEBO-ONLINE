@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { addBookToInventory } from "../services/inventoryService";
+import { useToast, errorMessage } from "../contexts/ToastContext";
 
 // Importa os estilos necessários
 import "../styles/AuthPage.css";
@@ -11,6 +12,7 @@ import "../styles/AddBookPage.css";
 export function ConfirmBookDetailsPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const toast = useToast();
 
   const bookDataFromSearch = location.state?.book;
 
@@ -42,11 +44,11 @@ export function ConfirmBookDetailsPage() {
 
     try {
       await addBookToInventory(finalBookForApi);
-      alert("Livro adicionado com sucesso à sua estante!");
+      toast(`"${bookDataFromSearch.title}" foi adicionado à sua estante!`, "success");
       navigate("/minha-estante");
     } catch (error: any) {
       console.error("Falha ao adicionar livro:", error);
-      alert(`Erro: ${error.response?.data?.message || error.message}`);
+      toast(errorMessage(error, "Não foi possível adicionar o livro."), "error");
     }
   };
 

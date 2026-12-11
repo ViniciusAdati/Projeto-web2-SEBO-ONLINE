@@ -120,8 +120,8 @@ export const getRecentBooks = async () => {
       JOIN livros AS l ON inv.livro_id = l.id
       JOIN usuarios AS u ON inv.usuario_id = u.id
       WHERE inv.disponivel_para_troca = true
-      ORDER BY inv.data_adicao DESC
-      LIMIT 10;
+      ORDER BY inv.data_adicao DESC, inv.id DESC
+      LIMIT 12;
     `; // Nomes de tabelas em minúsculo e 'u.id as usuario_id' adicionado
     // --- FIM DA CORREÇÃO ---
 
@@ -133,7 +133,7 @@ export const getRecentBooks = async () => {
   }
 };
 
-export const getBooksByUserId = async (userId: number) => {
+export const getBooksByUserId = async (userId: number, onlyAvailable = false) => {
   try {
     // --- CORREÇÃO AQUI ---
     const sql = `
@@ -150,8 +150,8 @@ export const getBooksByUserId = async (userId: number) => {
       FROM inventario AS inv
       JOIN livros AS l ON inv.livro_id = l.id
       JOIN usuarios AS u ON inv.usuario_id = u.id
-      WHERE inv.usuario_id = ?
-      ORDER BY inv.data_adicao DESC;
+      WHERE inv.usuario_id = ?${onlyAvailable ? " AND inv.disponivel_para_troca = 1" : ""}
+      ORDER BY inv.data_adicao DESC, inv.id DESC;
     `; // Nomes de tabelas em minúsculo e 'u.id as usuario_id' adicionado
     // --- FIM DA CORREÇÃO ---
 
