@@ -2,7 +2,7 @@
 
 Projeto da disciplina de **Web 2**: uma comunidade para trocar livros usados. Cada pessoa monta a sua estante, vê os livros dos outros usuários, encontra combinações de troca e negocia pelo chat em tempo real.
 
-Este repositório junta o front-end, o back-end e o banco num único `docker-compose`. As versões separadas, de quando o projeto começou, estão em [Projeto-Livraria-frontend](https://github.com/ViniciusAdati/Projeto-Livraria-frontend) e [Projeto-Livraria-backend](https://github.com/ViniciusAdati/Projeto-Livraria-backend).
+Este repositório junta o front-end, o back-end e o banco num único `docker-compose`. As versões separadas, de quando o projeto começou, estão em [book-exchange-frontend](https://github.com/ViniciusAdati/book-exchange-frontend) e [book-exchange-api](https://github.com/ViniciusAdati/book-exchange-api).
 
 | Home | Perfil |
 |:---:|:---:|
